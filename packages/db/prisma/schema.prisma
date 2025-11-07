@@ -1,0 +1,84 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  USER
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+model User {
+  id        String    @id @default(cuid())
+  email     String    @unique
+  user_role UserRole  @default(USER)
+  name      String?
+  avatar    String?
+  bio       String?
+  gender    Gender?
+  dob      DateTime?
+  password  String
+  entries   Entry[]
+  sessions  Session[]
+  is_authenticated Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@map("users")
+}
+
+model Entry {
+  id       String   @id @default(cuid())
+  time     DateTime
+  location String?
+  title    String
+  content  String   @db.Text
+  closing  String?  @db.Text
+  mood     Int
+  tags     String[]
+  draft     Boolean  @default(false)
+  images   Image[]
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("entries")
+}
+
+model Image {
+  id        String   @id @default(cuid())
+  url       String
+  entry     Entry    @relation(fields: [entryId], references: [id])
+  entryId   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("images")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("sessions")
+}
