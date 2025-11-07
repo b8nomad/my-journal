@@ -5,7 +5,7 @@ import { prisma } from "db/client";
 import { compareOtpCache, createOtpCache } from "cache-db";
 
 export async function signUp(
-  prevState: { step: string; message: string },
+  prevState: { step: string; message: string; error: boolean },
   formData: FormData
 ) {
   const name = formData.get("name") as string | undefined;
@@ -14,103 +14,87 @@ export async function signUp(
   const conf_password = formData.get("confirmPassword") as string | undefined;
   const user_otp = formData.get("otp") as string | undefined;
   let error: boolean = false;
+  let message = "";
 
-  switch (prevState.step) {
-    case "1": {
-      if(!name || !email || !password || !conf_password) {
-        prevState.message = "All fields are required";
-        error = true;
-        break;
-      }
+  try {
+    switch (prevState.step) {
+      case "1":
+        if (!name || !email || !password || !conf_password) {
+          throw new Error("All fields are required");
+        }
 
-      if (password !== conf_password) {
-        prevState.message = "Passwords do not match";
-        error = true;
-        break;
-      }
+        if (password !== conf_password) {
+          throw new Error("Passwords do not match");
+        }
 
-      const isEmailValid = await checkEmail(email);
-      if (!isEmailValid) {
-        prevState.message = "Invalid email";
-        error = true;
-        break;
-      }
+        if(password.length < 8) {
+          throw new Error("Password must be at least 8 characters long");
+        }
 
-      const user = await prisma.user.findFirst({
-        where: { email },
-      });
+        const isEmailValid = await checkEmail(email);
+        if (!isEmailValid) {
+          throw new Error("Invalid email");
+        }
 
-      if (user && user.is_authenticated) {
-        prevState.message = "User with this email already exists";
-        error = true;
-        break;
-      }
-
-      const otp = await createOtpCache(email);
-
-      const hashPassword = await encryptPass(password);
-
-      const sentOtp = await sendOtpEmail({ email, otp });
-
-      if (!sentOtp) {
-        prevState.message = "Failed to send OTP. Please try again.";
-        error = true;
-        break;
-      }
-
-      if (!user) {
-        await prisma.user.create({
-          data: {
-            name,
-            email,
-            password: hashPassword,
-            is_authenticated: false,
-          },
+        const user = await prisma.user.findFirst({
+          where: { email },
         });
-      }
 
-      prevState.message = "Enter the OTP sent to your email.";
-      break;
-    }
-    case "2": {
-      if(!email || !user_otp) {
-        prevState.message = "All fields are required";
-        error = true;
+        if (user && user.is_authenticated) {
+          throw new Error("User with this email already exists");
+        }
+
+        const otp = await createOtpCache(email);
+        const hashPassword = await encryptPass(password);
+        const sentOtp = await sendOtpEmail({ email, otp });
+
+        if (!sentOtp) {
+          throw new Error("Failed to send OTP. Please try again.");
+        }
+
+        if (!user) {
+          await prisma.user.create({
+            data: {
+              name,
+              email,
+              password: hashPassword,
+              is_authenticated: false,
+            },
+          });
+        }
+
+        message = "Enter the OTP sent to your email.";
         break;
-      }
 
-      const compareOtp = await compareOtpCache(email, user_otp!);
+      case "2":
+        if (!email || !user_otp) {
+          throw new Error("All fields are required");
+        }
 
-      if (!compareOtp) {
-        prevState.message = "Invalid OTP code";
-        error = true;
+        const compareOtp = await compareOtpCache(email, user_otp!);
+
+        if (!compareOtp) {
+          throw new Error("Invalid OTP code");
+        }
+
+        await prisma.user.update({
+          where: { email },
+          data: { is_authenticated: true },
+        });
+
+        message = "Account verified successfully!";
         break;
-      }
-
-      await prisma.user.update({
-        where: { email },
-        data: { is_authenticated: true },
-      });
-
-      break;
-    }
-  }
-
-  if (error) {
-    const user = await prisma.user.findFirst({
-      where: { email },
-    });
-
-    if (user && !user.is_authenticated) {
-      await prisma.user.delete({
-        where: { email },
-      });
     }
 
-    prevState.step = "-1";
-    return prevState;
+    return {
+      step: (parseInt(prevState.step) + 1).toString(),
+      message: message,
+    };
+  } catch (error) {
+    return {
+      step: prevState.step,
+      message: (error as Error).message,
+      error: true,
+    };
   }
-
-  prevState.step = (parseInt(prevState.step) + 1).toString();
-  return prevState;
 }

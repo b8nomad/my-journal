@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useActionState, useState } from "react";
-import { useRouter } from "next/navigation";
+import { redirect, useRouter } from "next/navigation";
 import { signUp } from "@/app/actions/sign-up.action";
 import { Card, CardContent, CardFooter, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -9,9 +9,10 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 
 const SignUp = () => {
-  const [state, formAction] = useActionState(signUp, {
+  const [state, formAction] = useActionState(signUp as any, {
     step: "1",
     message: "",
+    error: false,
   });
 
   const [email, setEmail] = useState("");
@@ -23,12 +24,7 @@ const SignUp = () => {
         {state.step === "1" && (
           <form action={formAction} className="space-y-4">
             <Label htmlFor="name">Full name</Label>
-            <Input
-              name="name"
-              type="text"
-              placeholder="Jane Doe"
-              required
-            />
+            <Input name="name" type="text" placeholder="Jane Doe" required />
 
             <Label htmlFor="email">Email</Label>
             <Input
@@ -61,14 +57,16 @@ const SignUp = () => {
         )}
         {state.step === "2" && (
           <form action={formAction} className="space-y-4">
+            <Label htmlFor="email">Email</Label>
             <Input
               name="email"
               type="email"
-              hidden={true}
+              readOnly={true}
               value={email}
+              className="bg-gray-50"
               required
             />
-           
+
             <Label htmlFor="otp">OTP</Label>
             <Input
               name="otp"
@@ -81,11 +79,10 @@ const SignUp = () => {
           </form>
         )}
       </CardContent>
-      <CardFooter>
-        {state.step === "-1" && (
-          <p className="text-sm text-red-600">{state.message}</p>
-        )}
-        {state.step === "2" && state.message && (
+      <CardFooter className="flex-col">
+        {state.step === "3" && <Button className="mb-5" onClick={() => redirect("/auth/sign-in")}> Login </Button>}
+        {state.error && <p className="text-sm text-red-600">{state.message}</p>}
+        {!state.error && state.message && (
           <p className="text-sm text-green-600">{state.message}</p>
         )}
         <p className="mt-4 text-sm text-gray-600">

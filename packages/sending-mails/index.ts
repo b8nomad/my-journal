@@ -3,12 +3,12 @@ import nodemailer, { type Transporter } from 'nodemailer';
 import 'dotenv/config';
 
 export const transporter: Transporter = nodemailer.createTransport({
-    host: "smtp-relay.brevo.com",
+    host: process.env.SM_HOST,
     port: 587,
     secure: false,
     auth: {
-        user: "9b0e98001@smtp-brevo.com",
-        pass: "PKfbE14TAY7tnVxC",
+        user: process.env.SM_USER,
+        pass: process.env.SM_PASS,
     },
 });
 
