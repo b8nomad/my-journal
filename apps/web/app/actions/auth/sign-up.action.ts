@@ -1,5 +1,5 @@
 "use server";
-import { checkEmail, encryptPass, genOtp } from "shared";
+import { checkEmail, encryptPass } from "shared";
 import { sendOtpEmail } from "sending-mails";
 import { prisma } from "db/client";
 import { compareOtpCache, createOtpCache } from "cache-db";

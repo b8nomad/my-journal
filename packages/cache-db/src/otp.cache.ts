@@ -1,10 +1,13 @@
 import { redis } from "../index";
-import { genOtp } from "shared";
+import { genOtp, sha256Hash, compareSha256Hash } from "shared";
 
 export async function createOtpCache(email: string) {
   const key = `otp:${email}`;
   const otp = genOtp();
-  await redis.set(key, otp, "EX", 300);
+
+  const encrypted = sha256Hash(otp);
+  
+  await redis.set(key, encrypted, "EX", 300);
 
   return otp;
 }
@@ -15,7 +18,7 @@ export async function compareOtpCache(
 ): Promise<boolean> {
   const key = `otp:${email}`;
   const cachedOtp = await redis.get(key);
-  return cachedOtp === otp;
+  return compareSha256Hash(otp, cachedOtp!);
 }
 
 export async function checkOtpCache(email: string): Promise<boolean> {

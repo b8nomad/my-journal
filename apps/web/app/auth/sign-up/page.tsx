@@ -2,7 +2,7 @@
 
 import React, { useActionState, useState } from "react";
 import { redirect, useRouter } from "next/navigation";
-import { signUp } from "@/app/actions/sign-up.action";
+import { signUp } from "@/app/actions/auth/sign-up.action";
 import { Card, CardContent, CardFooter, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -81,9 +81,8 @@ const SignUp = () => {
       </CardContent>
       <CardFooter className="flex-col">
         {state.step === "3" && <Button className="mb-5" onClick={() => redirect("/auth/sign-in")}> Login </Button>}
-        {state.error && <p className="text-sm text-red-600">{state.message}</p>}
-        {!state.error && state.message && (
-          <p className="text-sm text-green-600">{state.message}</p>
+        {state.message && (
+          <p className={`text-sm ${state.error ? "text-red-600" : "text-green-600"}`}>{state.message}</p>
         )}
         <p className="mt-4 text-sm text-gray-600">
           Already have an account?{" "}
