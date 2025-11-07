@@ -1,6 +1,8 @@
 import nodemailer, { type Transporter } from 'nodemailer';
+import dotenv from 'dotenv';
+import path from 'path';
 
-import 'dotenv/config';
+dotenv.config({ path: path.resolve(process.cwd(), '../../.env') });
 
 export const transporter: Transporter = nodemailer.createTransport({
     host: process.env.SM_HOST,
