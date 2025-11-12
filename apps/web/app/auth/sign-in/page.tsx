@@ -9,7 +9,7 @@ import { signin } from "@/app/actions/auth/sign-in.action";
 import { useActionState } from "react";
 
 const SignIn = () => {
-  const [state, formAction] = useActionState(signin as any, { message: "", error: false });
+  const [state, formAction] = useActionState(signin as any, { message: "", sessionId: "", error: false });
   return (
     <Card>
       <CardTitle>Sign in</CardTitle>

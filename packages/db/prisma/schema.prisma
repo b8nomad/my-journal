@@ -44,10 +44,10 @@ model User {
 
 model Entry {
   id       String   @id @default(cuid())
-  time     DateTime
-  location String?
   title    String
   content  String   @db.Text
+  location String?
+  time     DateTime
   closing  String?  @db.Text
   mood     Int
   tags     String[]

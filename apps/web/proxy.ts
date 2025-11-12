@@ -1,8 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { returnRole } from "./app/actions/return-role.action";
+import { returnRole } from "./app/actions/auth/return-role.action";
+import { getSessionCache } from "cache-db";
 
 export async function proxy(request: NextRequest) {
-  const isAuthenticated = Boolean(request.cookies.get("session"));
+  const sessionId = request.cookies.get("sessionId");
+  const sessionData = await getSessionCache(sessionId?.value || "");
+  const isAuthenticated = sessionData !== null;
+  const cacheUserData = request.cookies.set(
+    "user",
+    sessionData ? JSON.stringify(sessionData) : ""
+  );
 
   if (
     !isAuthenticated &&
@@ -34,7 +41,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
- return NextResponse.next()
+  return NextResponse.next();
 }
 
 export const config = {

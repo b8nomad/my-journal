@@ -1,6 +1,8 @@
+import { uploadToS3 } from "cf-s3";
+import { getSessionCache } from "cache-db";
 import { prisma } from "db/client";
 
-async function createEntry(formData: FormData) {
+export async function createEntry(formData: FormData) {
   const title = formData.get("title") as string;
   const content = formData.get("content") as string;
   const location = formData.get("location") as string;
@@ -13,5 +15,55 @@ async function createEntry(formData: FormData) {
   const draft = formData.get("draft") === "on";
   const images = formData.getAll("images") as File[];
 
-  
+  let buffer = [];
+  for (let i = 0; i < images.length; i++) {
+    const arrayBuffer = await images[i].arrayBuffer();
+    buffer.push(Buffer.from(arrayBuffer));
+  }
+
+  const upload = await uploadToS3(
+    `entries/${title}-${Date.now()}`,
+    Buffer.concat(buffer),
+    "image/jpeg"
+  );
+
+  const session = await cookieStore.get("sessionId");
+  const sessionData = await getSessionCache(session?.value || "");
+  if (!sessionData || !sessionData.email) {
+    throw new Error("User not authenticated");
+  }
+
+  const entry = await prisma.entry.create({
+    data: {
+      title,
+      content,
+      location,
+      time,
+      closing,
+      mood,
+      tags,
+      draft,
+      user: {
+        connect: { id: sessionData.id },
+      },
+    },
+  });
+
+  const imageDB = await prisma.image.create({
+    data: {
+      url: upload,
+      entryId: entry.id,
+    },
+  });
+
+  await prisma.entry.update({
+    where: { id: entry.id },
+    data: {
+      images: {
+        connect: { id: imageDB.id },
+      },
+    },
+  });
+
+  return entry;
 }
